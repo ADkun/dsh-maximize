@@ -30,13 +30,19 @@ header[data-window-drag]:has(> div[data-conversation-header-leading]) { display:
 [data-composer-seat], [data-conversation-composer-overlay] { display: none !important; }
 `;
 
-    // 边缘停靠样式：静止 = 贴右边缘的一条细线；悬停/聚焦 = 从右边缘滑出按钮。
-    // 静止时整块只占 6px 宽，pointer-events 仅落在细线上，不拦截页面其它点击。
+    // 边缘停靠样式：静止 = 贴右边缘一条细白光晕线；悬停/聚焦 = 细线隐去、按钮从右边缘滑出。
+    // 细线兼作命中区，pointer-events 只落在它上面，不拦截页面其它点击。
     const DOCK_CSS = `
+/* 静止态在右边缘保留一条细白光晕线（.mz-line）——这是插件原本的“停靠提示”，要保留。
+   按钮的投影（光晕）必须装在会滑动的 .mz-btn 上，随按钮从右边缘滑入；不要挂到静止、没填充的
+   .mz-clip 上——那样悬停瞬间会先露出一个空心圆角框，本体才滑进来。
+   .mz-clip 只当一个透明裁切窗（宽 60 高 72）：容下按钮可见时的光晕，又在右边缘裁掉探出屏幕的部分，
+   既不发生 38px 横向溢出、也不画出任何框。 */
 .mz-dock{position:absolute;top:50%;right:0;transform:translateY(-50%);z-index:30;pointer-events:none;width:6px;height:84px}
 .mz-line{position:absolute;top:50%;right:0;transform:translateY(-50%);width:5px;height:60px;border-radius:4px 0 0 4px;background:linear-gradient(180deg,rgba(130,135,145,.12),rgba(130,135,145,.55),rgba(130,135,145,.12));box-shadow:-1px 0 8px rgba(0,0,0,.22);pointer-events:auto;transition:opacity .2s ease}
 .mz-dock:hover .mz-line,.mz-dock:focus-within .mz-line{opacity:0}
-.mz-btn{position:absolute;top:50%;right:0;width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;color:var(--dsw-alias-label-primary,#e8e8ea);background:rgba(24,24,28,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-right:none;border-radius:12px 0 0 12px;box-shadow:-2px 0 16px rgba(0,0,0,.45);cursor:pointer;transform:translate(100%,-50%);opacity:0;pointer-events:none;transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .22s ease,background .15s ease}
+.mz-clip{position:absolute;top:50%;right:0;transform:translateY(-50%);width:60px;height:72px;overflow:hidden;pointer-events:none}
+.mz-btn{position:absolute;top:50%;right:0;width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;color:var(--dsw-alias-label-primary,#e8e8ea);background:rgba(24,24,28,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-right:none;border-radius:12px 0 0 12px;box-shadow:-2px 0 16px rgba(0,0,0,.45);cursor:pointer;transform:translate(64px,-50%);opacity:0;pointer-events:none;transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .22s ease,background .15s ease}
 .mz-dock:hover .mz-btn,.mz-dock:focus-within .mz-btn{transform:translate(0,-50%);opacity:1;pointer-events:auto}
 .mz-btn:hover{background:rgba(40,40,46,.9)}
 .mz-btn:active{background:rgba(54,54,62,.95)}
@@ -93,35 +99,39 @@ header[data-window-drag]:has(> div[data-conversation-header-leading]) { display:
         active && h('style', null, HIDE_CSS),
         h('span', { className: 'mz-line', 'aria-hidden': true }),
         h(
-          'button',
-          {
-            type: 'button',
-            className: 'mz-btn',
-            onClick: (e) => {
-              if (active) exit(); else enter();
-              e.currentTarget.blur();
-            },
-            title: label,
-            'aria-label': label,
-          },
+          'span',
+          { className: 'mz-clip' },
           h(
-            'svg',
-            { viewBox: '0 0 16 16', width: 17, height: 17, 'aria-hidden': true, style: { display: 'block' } },
-            active
-              ? h('path', {
-                  d: 'M2 6h5V1M14 10H9v5M14 6V1H9M2 10v5h5',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  strokeWidth: 1.6,
-                  strokeLinecap: 'round',
-                })
-              : h('path', {
-                  d: 'M6 1v5H1M10 15v-5h5M10 1v5h5M6 15v-5H1',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  strokeWidth: 1.6,
-                  strokeLinecap: 'round',
-                }),
+            'button',
+            {
+              type: 'button',
+              className: 'mz-btn',
+              onClick: (e) => {
+                if (active) exit(); else enter();
+                e.currentTarget.blur();
+              },
+              title: label,
+              'aria-label': label,
+            },
+            h(
+              'svg',
+              { viewBox: '0 0 16 16', width: 17, height: 17, 'aria-hidden': true, style: { display: 'block' } },
+              active
+                ? h('path', {
+                    d: 'M2 6h5V1M14 10H9v5M14 6V1H9M2 10v5h5',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    strokeWidth: 1.6,
+                    strokeLinecap: 'round',
+                  })
+                : h('path', {
+                    d: 'M6 1v5H1M10 15v-5h5M10 1v5h5M6 15v-5H1',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    strokeWidth: 1.6,
+                    strokeLinecap: 'round',
+                  }),
+            ),
           ),
         ),
       );
